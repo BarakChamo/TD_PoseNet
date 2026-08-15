@@ -37,5 +37,31 @@ You can also
 3. Hit `Run PoseNet`.
 4. Toggle `Enable OSC` in TouchDesigner.
 
+### Known issue: JSON parsing in TouchDesigner > 16600
+
+In TouchDesigner builds later than 16600, the callback may deliver multiple concatenated JSON objects
+(one per detected pose). Replace the single `json.loads()` call with a `raw_decode()` loop:
+
+```python
+import json
+
+def onReceiveOSC(self, message):
+    text = message[0]
+    decoder = json.JSONDecoder()
+    idx = 0
+
+    while idx < len(text):
+        while idx < len(text) and text[idx].isspace():
+            idx += 1
+        if idx == len(text):
+            break
+
+        parsed, idx = decoder.raw_decode(text, idx)
+        poses = parsed if isinstance(parsed, list) else [parsed]
+
+        for pose in poses:
+            # process pose
+```
+
 ### Thoughts? issues?
 [head over here](https://github.com/BarakChamo/TD_PoseNet/issues)
